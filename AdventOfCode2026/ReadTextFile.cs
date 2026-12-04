@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 
 namespace AdventOfCode2026
@@ -65,35 +66,32 @@ namespace AdventOfCode2026
                 Console.WriteLine(ex.Message);
             }
         }
-        public void ReadRobotInstructions(string filePath)
+        public void ReadRobotInstructions(string instructions)
+        {
+            int totalDistanceTraveled = 0;
+            char[] waypoints = ['r', 'o', 'y', 'g', 'b', 'v'];
+            char currentPosition = 'r';
+
+            foreach (char instruction in instructions)
+            {
+                if (char.IsWhiteSpace(instruction))
+                {
+                    continue;
+                }
+
+                int distance = GetForwardDistance(currentPosition, instruction, waypoints);
+                totalDistanceTraveled += distance == 0 ? waypoints.Length : distance;
+                currentPosition = instruction;
+            }
+
+            Console.WriteLine($"Total Distance Traveled: {totalDistanceTraveled}");
+        }
+
+        public void ReadRobotInstructionsFromFile(string filePath)
         {
             try
             {
-                using (StreamReader reader = new StreamReader(filePath))
-                {
-                    int totalDistanceTraveled = 0; int maxDistanceTraveled = 6;
-                    char start = 'r';
-                    int charCode; int distanceDifference;
-                    char[] waypoints = ['r', 'o', 'y', 'g', 'b', 'v'];
-                    while ((charCode = reader.Read()) != -1)
-                    {
-                        // Process each character of the robot instructions
-                        char currentChar = (char)charCode;
-                        if(currentChar == start)
-                        {
-                            totalDistanceTraveled +=  maxDistanceTraveled;   
-                        }
-                        else
-                        {
-                            int startIndex = Array.IndexOf(waypoints, start);
-                            int currentIndex = Array.IndexOf(waypoints, currentChar);
-                            distanceDifference = (currentIndex - startIndex + waypoints.Length) % waypoints.Length;
-                            totalDistanceTraveled += distanceDifference;
-                        }
-                        start = currentChar;
-                    }
-                    Console.WriteLine($"Total Distance Traveled: {totalDistanceTraveled}");
-                }
+                ReadRobotInstructions(File.ReadAllText(filePath));
             }
             catch (Exception ex)
             {
@@ -101,6 +99,71 @@ namespace AdventOfCode2026
             }
         }
 
-     
+        public void RobotInstructionsByDistanceTraveled(string filePath)
+        {
+            try
+            {
+                char[] waypoints = ['r', 'o', 'y', 'g', 'b', 'v'];
+                var remainingInstructions = waypoints.ToDictionary(waypoint => waypoint, _ => 0);
+
+                foreach (char instruction in File.ReadAllText(filePath))
+                {
+                    if (char.IsWhiteSpace(instruction))
+                    {
+                        continue;
+                    }
+
+                    if (!remainingInstructions.ContainsKey(instruction))
+                    {
+                        throw new ArgumentException($"Invalid robot instruction: '{instruction}'.");
+                    }
+
+                    remainingInstructions[instruction]++;
+                }
+
+                var rearrangedInstructions = new System.Text.StringBuilder();
+                int instructionCount = remainingInstructions.Values.Sum();
+                int currentIndex = Array.IndexOf(waypoints, 'r');
+
+                while (rearrangedInstructions.Length < instructionCount)
+                {
+                    for (int distance = waypoints.Length; distance >= 1; distance--)
+                    {
+                        int nextIndex = (currentIndex + distance) % waypoints.Length;
+                        char nextInstruction = waypoints[nextIndex];
+                        if (remainingInstructions[nextInstruction] == 0)
+                        {
+                            continue;
+                        }
+
+                        rearrangedInstructions.Append(nextInstruction);
+                        remainingInstructions[nextInstruction]--;
+                        currentIndex = nextIndex;
+                        break;
+                    }
+                }
+
+                string newInstructionSet = rearrangedInstructions.ToString();
+                ReadRobotInstructions(newInstructionSet);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        private static int GetForwardDistance(char start, char destination, char[] waypoints)
+        {
+            int startIndex = Array.IndexOf(waypoints, start);
+            int destinationIndex = Array.IndexOf(waypoints, destination);
+            if (startIndex < 0 || destinationIndex < 0)
+            {
+                throw new ArgumentException($"Invalid robot instruction: '{destination}'.");
+            }
+
+            return (destinationIndex - startIndex + waypoints.Length) % waypoints.Length;
+        }
+
+
     }
 }
