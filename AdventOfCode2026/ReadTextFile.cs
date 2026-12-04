@@ -65,5 +65,42 @@ namespace AdventOfCode2026
                 Console.WriteLine(ex.Message);
             }
         }
+        public void ReadRobotInstructions(string filePath)
+        {
+            try
+            {
+                using (StreamReader reader = new StreamReader(filePath))
+                {
+                    int totalDistanceTraveled = 0; int maxDistanceTraveled = 6;
+                    char start = 'r';
+                    int charCode; int distanceDifference;
+                    char[] waypoints = ['r', 'o', 'y', 'g', 'b', 'v'];
+                    while ((charCode = reader.Read()) != -1)
+                    {
+                        // Process each character of the robot instructions
+                        char currentChar = (char)charCode;
+                        if(currentChar == start)
+                        {
+                            totalDistanceTraveled +=  maxDistanceTraveled;   
+                        }
+                        else
+                        {
+                            int startIndex = Array.IndexOf(waypoints, start);
+                            int currentIndex = Array.IndexOf(waypoints, currentChar);
+                            distanceDifference = (currentIndex - startIndex + waypoints.Length) % waypoints.Length;
+                            totalDistanceTraveled += distanceDifference;
+                        }
+                        start = currentChar;
+                    }
+                    Console.WriteLine($"Total Distance Traveled: {totalDistanceTraveled}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+     
     }
 }
